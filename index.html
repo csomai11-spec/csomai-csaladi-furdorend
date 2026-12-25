@@ -1,7 +1,13 @@
 
 <!DOCTYPE html>
 <html lang="hu">
-<head>
+<head><script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js");
+  });
+}
+</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#172d36">
@@ -390,5 +396,11 @@ if(saved){
  }).catch(()=>sessionStorage.removeItem("familyPassword"));
 }
 </script>
-</body>
+</body><script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js");
+  });
+}
+</script>
 </html>
