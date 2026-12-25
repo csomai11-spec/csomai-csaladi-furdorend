@@ -1,0 +1,18 @@
+
+{
+  "name": "Csomai családi fürdőrend",
+  "short_name": "Fürdőrend",
+  "description": "Családi fürdőszoba és WC foglaló",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f2f5f5",
+  "theme_color": "#172d36",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
