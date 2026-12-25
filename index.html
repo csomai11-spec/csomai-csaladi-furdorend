@@ -1000,6 +1000,12 @@ async function loadPaper(){
   const box=document.getElementById("paper");
   box.innerHTML="";
 
+  const paperOptions=[
+   {value:"enough",label:"Van elegendő"},
+   {value:"low",label:"Fogyóban van"},
+   {value:"empty",label:"Elfogyott"}
+  ];
+
   ["lower_wc","upper_bath"].forEach(id=>{
    const row=document.createElement("div");
    row.className="paper-card";
@@ -1017,10 +1023,10 @@ async function loadPaper(){
 
    const select=document.createElement("select");
 
-   ["Van elegendő","Fogyóban van","Elfogyott"].forEach(v=>{
+   paperOptions.forEach(item=>{
     const option=document.createElement("option");
-    option.value=v;
-    option.textContent=v;
+    option.value=item.value;
+    option.textContent=item.label;
     select.appendChild(option);
    });
 
@@ -1034,8 +1040,8 @@ async function loadPaper(){
     const value=select.value;
 
     row.className="paper-card "+
-     (value==="Van elegendő"?"green":
-      value==="Fogyóban van"?"yellow":"red");
+     (value==="enough"?"green":
+      value==="low"?"yellow":"red");
    }
 
    select.addEventListener("change",updateColor);
@@ -1046,6 +1052,8 @@ async function loadPaper(){
 
    btn.onclick=async()=>{
     try{
+     btn.disabled=true;
+
      await rpc("set_room_toilet_paper",{
       p_password:familyPassword,
       p_room_id:id,
@@ -1056,7 +1064,9 @@ async function loadPaper(){
      await loadPaper();
 
     }catch(e){
-     showMessage(e.message);
+     showMessage("Mentési hiba: "+e.message);
+    }finally{
+     btn.disabled=false;
     }
    };
 
