@@ -4,132 +4,332 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#172d36">
+<meta name="theme-color" content="#f5f8f8">
 <link rel="manifest" href="/manifest.webmanifest">
-<title>Családi fürdőrend</title>
+<title>Csomai családi fürdőrend</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style>
+:root{
+ --bg:#f4f7f7;
+ --card:#ffffff;
+ --dark:#19343b;
+ --text:#24383d;
+ --muted:#829195;
+ --green:#237c72;
+ --green-light:#e7f4f0;
+ --blue-light:#edf2fa;
+ --orange-light:#fbf1e5;
+ --border:#e9eeee;
+ --red:#b94e4e;
+}
 *{box-sizing:border-box}
-body{margin:0;background:#f2f5f5;color:#203238;font-family:Arial,sans-serif}
-header{background:#172d36;color:white;padding:23px 18px;border-radius:0 0 22px 22px}
-header h1{margin:0;font-size:25px}
-header p{margin:7px 0 0;color:#c5d5d8}
-main{max-width:700px;margin:auto;padding:16px}
-.card{background:white;border-radius:16px;padding:17px;margin:13px 0;box-shadow:0 3px 15px #172d3610}
-h2{font-size:18px;margin:0 0 14px}
-label{display:block;font-size:13px;font-weight:bold;margin:12px 0 5px}
-input,select,textarea{width:100%;padding:12px;border:1px solid #ccd7d9;border-radius:9px;font-size:16px;background:white}
-button{border:0;border-radius:10px;background:#176b66;color:white;padding:13px 16px;font-size:15px;font-weight:bold;margin-top:12px;width:100%}
-button.secondary{background:#e5eeee;color:#203238}
-button.danger{background:#a83c36}
-.room{border-left:4px solid #4b9990}
-.small{font-size:13px;color:#718186}
-.booking{border-top:1px solid #e5ebeb;padding:12px 0}
+body{
+ margin:0;
+ background:var(--bg);
+ color:var(--text);
+ font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+ padding-bottom:85px;
+}
+header{
+ background:var(--dark);
+ color:white;
+ padding:25px 20px 30px;
+ border-radius:0 0 26px 26px;
+}
+.header-inner{max-width:760px;margin:auto}
+.topline{display:flex;justify-content:space-between;align-items:center}
+.brand{font-size:12px;letter-spacing:1.8px;font-weight:700;color:#b9d1d1}
+.header-icon{
+ width:42px;height:42px;border-radius:14px;
+ background:#31545a;display:grid;place-items:center;font-size:22px
+}
+header h1{font-size:27px;margin:22px 0 5px}
+header p{font-size:14px;color:#c5d5d8;margin:0}
+main{max-width:760px;margin:auto;padding:16px}
+.card{
+ background:var(--card);border-radius:20px;padding:19px;
+ margin:14px 0;box-shadow:0 4px 18px rgba(28,57,62,.045);
+}
+.section-title{
+ display:flex;align-items:center;gap:10px;
+ font-size:17px;font-weight:750;margin:0 0 16px;
+}
+.section-icon{
+ width:37px;height:37px;border-radius:12px;
+ display:grid;place-items:center;font-size:18px;
+ background:var(--green-light);
+}
+label{display:block;font-size:13px;font-weight:700;margin:14px 0 6px}
+input,select,textarea{
+ width:100%;padding:13px 14px;border:1px solid #dfe7e7;
+ border-radius:12px;font-size:16px;background:#fff;color:var(--text);
+ outline:none;font-family:inherit;
+}
+input:focus,select:focus,textarea:focus{border-color:var(--green)}
+textarea{min-height:75px;resize:vertical}
+button{
+ border:0;border-radius:13px;background:var(--green);color:white;
+ padding:14px 17px;font-size:15px;font-weight:700;
+ width:100%;margin-top:13px;cursor:pointer;
+}
+button:active{transform:scale(.99)}
+button.secondary{background:#edf3f2;color:var(--dark)}
+button.danger{background:#f8eaea;color:var(--red)}
+.small{font-size:12px;color:var(--muted);line-height:1.5}
 .hidden{display:none!important}
-.status{padding:9px;background:#eef5f3;border-radius:9px;margin:7px 0}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-#message{padding:10px;border-radius:9px;margin:10px 0;background:#e6f3ef}
+#message{
+ background:#e5f4ed;color:#24634f;border-radius:13px;
+ padding:13px;margin:12px 0;font-size:14px;font-weight:600;
+}
+.room-grid{display:grid;grid-template-columns:1fr;gap:10px}
+.room-card{
+ display:flex;align-items:center;gap:13px;
+ padding:15px;border:1px solid var(--border);
+ border-radius:16px;background:#fff;
+}
+.room-icon{
+ width:48px;height:48px;border-radius:15px;
+ display:grid;place-items:center;font-size:23px;flex-shrink:0;
+}
+.room-icon.green{background:var(--green-light)}
+.room-icon.blue{background:var(--blue-light)}
+.room-icon.orange{background:var(--orange-light)}
+.room-info{flex:1;min-width:0}
+.room-info strong{display:block;font-size:14px}
+.room-info span{font-size:12px;color:var(--muted)}
+.status-pill{
+ font-size:11px;font-weight:700;padding:6px 9px;
+ border-radius:20px;background:#e8f4ee;color:#26714f;
+ white-space:nowrap;
+}
+.booking{
+ border-top:1px solid var(--border);
+ padding:14px 0;
+}
+.booking:first-child{border-top:0}
+.booking-top{display:flex;justify-content:space-between;gap:10px}
+.booking-name{font-size:14px;font-weight:750}
+.booking-time{font-size:13px;color:var(--green);font-weight:700}
+.booking-detail{font-size:12px;color:var(--muted);margin-top:5px}
+.booking button{margin-top:9px;padding:10px;font-size:13px}
+.water-box{
+ background:linear-gradient(135deg,#e6f4f1,#f0f7f7);
+ border-radius:17px;padding:18px;
+}
+.water-number{font-size:35px;font-weight:800;color:#216e66}
+.water-label{font-size:12px;color:#62817c}
+.water-track{height:9px;background:#d3e6e1;border-radius:20px;margin-top:13px;overflow:hidden}
+.water-fill{height:100%;background:#318c7e;border-radius:20px;width:100%}
+.paper-row{
+ padding:13px 0;border-top:1px solid var(--border);
+}
+.paper-row:first-child{border-top:0}
+.paper-row strong{font-size:14px}
+.paper-row select{margin-top:8px}
+.bottom-nav{
+ position:fixed;bottom:0;left:0;right:0;
+ background:rgba(255,255,255,.96);
+ border-top:1px solid var(--border);
+ display:flex;justify-content:space-around;
+ padding:9px 5px calc(9px + env(safe-area-inset-bottom));
+ z-index:10;backdrop-filter:blur(12px);
+}
+.bottom-nav a{
+ text-decoration:none;color:#718184;font-size:10px;
+ display:flex;flex-direction:column;align-items:center;gap:4px;
+ font-weight:650;min-width:60px;
+}
+.bottom-nav a span{font-size:20px}
+#login{max-width:460px;margin:45px auto}
+.empty{padding:18px;text-align:center;color:var(--muted);font-size:13px}
+@media(min-width:600px){
+ .room-grid{grid-template-columns:1fr 1fr}
+ main{padding:22px}
+}
 </style>
 </head>
 
 <body>
+
 <header>
-<h1>Fürdőrend</h1>
-<p>Családi fürdőszoba- és WC-foglaló</p>
+<div class="header-inner">
+ <div class="topline">
+  <div class="brand">CSOMAI FAMILY HOME</div>
+  <div class="header-icon">💧</div>
+ </div>
+ <h1>Családi fürdőrend</h1>
+ <p>Az otthoni fürdőszobák és WC-k közös beosztása.</p>
+</div>
 </header>
 
 <main>
+
 <section id="login" class="card">
-<h2>Családi belépés</h2>
-<label>Családi jelszó</label>
-<input id="password" type="password" placeholder="Jelszó">
-<button onclick="login()">Belépés</button>
-<div id="loginMessage" class="small"></div>
+ <div class="section-title">
+  <div class="section-icon">🔐</div>
+  Családi belépés
+ </div>
+ <label>Családi jelszó</label>
+ <input id="password" type="password" placeholder="Add meg a jelszót">
+ <button onclick="login()">Belépés</button>
+ <div id="loginMessage" class="small"></div>
 </section>
 
 <div id="app" class="hidden">
+
 <div id="message" class="hidden"></div>
 
-<section class="card">
-<h2>Új foglalás</h2>
-<label>Név</label>
-<input id="person" placeholder="Ki foglal?">
+<section class="card" id="home">
+ <div class="section-title">
+  <div class="section-icon">🏡</div>
+  Helyiségek
+ </div>
 
-<label>Helyiség</label>
-<select id="room">
-<option value="lower_bath">Alsó szinti fürdőszoba – zuhanyzó</option>
-<option value="lower_wc">Alsó szinti külön WC</option>
-<option value="upper_bath">Felső szinti fürdőszoba és WC</option>
-</select>
+ <div class="room-grid">
+  <div class="room-card">
+   <div class="room-icon green">🚿</div>
+   <div class="room-info">
+    <strong>Alsó szinti fürdőszoba</strong>
+    <span>Zuhanyzó</span>
+   </div>
+   <div class="status-pill">Fürdő</div>
+  </div>
 
-<label>Használat</label>
-<select id="usage">
-<option value="shower">Zuhanyzás</option>
-<option value="bath">Kádfürdő</option>
-<option value="wc">WC-használat</option>
-</select>
+  <div class="room-card">
+   <div class="room-icon blue">🚽</div>
+   <div class="room-info">
+    <strong>Alsó szinti külön WC</strong>
+    <span>Önálló helyiség</span>
+   </div>
+   <div class="status-pill">WC</div>
+  </div>
 
-<label>Kezdés</label>
-<input id="start" type="datetime-local">
-
-<label>Befejezés</label>
-<input id="end" type="datetime-local">
-
-<button onclick="createBooking()">Foglalás rögzítése</button>
+  <div class="room-card">
+   <div class="room-icon orange">🛁</div>
+   <div class="room-info">
+    <strong>Felső szinti fürdőszoba</strong>
+    <span>Fürdőkád és WC</span>
+   </div>
+   <div class="status-pill">Fürdő</div>
+  </div>
+ </div>
 </section>
 
-<section class="card">
-<h2>Foglalások</h2>
-<button class="secondary" onclick="loadBookings()">Frissítés</button>
-<div id="bookings">Betöltés...</div>
+<section class="card" id="newbooking">
+ <div class="section-title">
+  <div class="section-icon">➕</div>
+  Új foglalás
+ </div>
+
+ <label>Ki foglal?</label>
+ <input id="person" placeholder="Neved">
+
+ <label>Melyik helyiséget használod?</label>
+ <select id="room">
+  <option value="lower_bath">Alsó szinti fürdőszoba – zuhanyzó</option>
+  <option value="lower_wc">Alsó szinti külön WC</option>
+  <option value="upper_bath">Felső szinti fürdőszoba és WC</option>
+ </select>
+
+ <label>Használat módja</label>
+ <select id="usage">
+  <option value="shower">Zuhanyzás</option>
+  <option value="bath">Kádfürdő</option>
+  <option value="wc">WC-használat</option>
+ </select>
+
+ <label>Kezdés időpontja</label>
+ <input id="start" type="datetime-local">
+
+ <label>Befejezés időpontja</label>
+ <input id="end" type="datetime-local">
+
+ <button onclick="createBooking()">Foglalás rögzítése</button>
+ <p class="small">Egy helyiségre azonos időpontra nem lehet két foglalást rögzíteni, amennyiben az adatbázisoldali ütközésvizsgálat be van állítva.</p>
 </section>
 
-<section class="card">
-<h2>Melegvíz-becslés</h2>
-<div class="status">
-<strong id="water">120 liter</strong>
-<div class="small">Becsült 60 °C-os vízegyenérték</div>
-</div>
-<div class="small">A számítás minden nap 07:00-kor 120 literes induló készlettel számol. Zuhany: 35 L, kád: 70 L. WC: 0 L.</div>
+<section class="card" id="bookingsSection">
+ <div class="section-title">
+  <div class="section-icon">📅</div>
+  Foglalások
+ </div>
+ <button class="secondary" onclick="loadBookings()">↻ Foglalások frissítése</button>
+ <div id="bookings"><div class="empty">Betöltés...</div></div>
 </section>
 
-<section class="card">
-<h2>WC-papír állapota</h2>
-<div id="paper"></div>
+<section class="card" id="waterSection">
+ <div class="section-title">
+  <div class="section-icon">💧</div>
+  Melegvíz
+ </div>
+ <div class="water-box">
+  <div class="water-label">Becsült 60 °C-os vízegyenérték</div>
+  <div class="water-number" id="water">120 liter</div>
+  <div class="water-track"><div class="water-fill" id="waterFill"></div></div>
+ </div>
+ <p class="small" style="margin-top:12px">
+  Napi induló készlet: 120 liter, 60 °C. Zuhanyzás: 35 liter, kádfürdő: 70 liter, WC: 0 liter.
+  A becslés minden nap 07:00-kor újraindul.
+ </p>
 </section>
 
-<section class="card">
-<h2>Dugulási esemény rögzítése</h2>
-<label>WC helyisége</label>
-<select id="clogRoom">
-<option value="lower_wc">Alsó szinti külön WC</option>
-<option value="upper_bath">Felső szinti fürdőszoba és WC</option>
-</select>
-
-<label>Név</label>
-<input id="clogPerson" placeholder="Ki rögzíti?">
-
-<label>Megjegyzés</label>
-<textarea id="clogNote" placeholder="Opcionális megjegyzés"></textarea>
-
-<button onclick="addClog()">Esemény rögzítése</button>
-
-<h2 style="margin-top:22px">Dugulási előzmények</h2>
-<div id="clogs"></div>
+<section class="card" id="paperSection">
+ <div class="section-title">
+  <div class="section-icon">🧻</div>
+  WC-papír állapota
+ </div>
+ <div id="paper"></div>
 </section>
 
-<section class="card">
-<h2>Adminisztrátori belépés</h2>
-<label>Admin jelszó</label>
-<input id="adminPassword" type="password">
-<button class="secondary" onclick="adminLogin()">Adminisztrátori belépés</button>
-<div id="adminStatus" class="small"></div>
+<section class="card" id="clogSection">
+ <div class="section-title">
+  <div class="section-icon">🔧</div>
+  Dugulási napló
+ </div>
+
+ <label>WC helyisége</label>
+ <select id="clogRoom">
+  <option value="lower_wc">Alsó szinti külön WC</option>
+  <option value="upper_bath">Felső szinti fürdőszoba és WC</option>
+ </select>
+
+ <label>Ki rögzíti?</label>
+ <input id="clogPerson" placeholder="Neved">
+
+ <label>Megjegyzés</label>
+ <textarea id="clogNote" placeholder="Opcionális megjegyzés"></textarea>
+
+ <button onclick="addClog()">Esemény rögzítése</button>
+
+ <h3 style="font-size:15px;margin-top:25px">Korábbi események</h3>
+ <div id="clogs"></div>
+</section>
+
+<section class="card" id="adminSection">
+ <div class="section-title">
+  <div class="section-icon">⚙️</div>
+  Adminisztráció
+ </div>
+ <label>Adminisztrátori jelszó</label>
+ <input id="adminPassword" type="password" placeholder="Admin jelszó">
+ <button class="secondary" onclick="adminLogin()">Adminisztrátori belépés</button>
+ <div id="adminStatus" class="small" style="margin-top:9px"></div>
+ <p class="small">Az adminisztrátori funkciókhoz a szerveroldali jogosultságokat is be kell állítani.</p>
 </section>
 
 <button class="secondary" onclick="logout()">Kilépés</button>
+
 </div>
 </main>
+
+<nav class="bottom-nav">
+ <a href="#home"><span>🏠</span>Főoldal</a>
+ <a href="#newbooking"><span>➕</span>Foglalás</a>
+ <a href="#bookingsSection"><span>📅</span>Beosztás</a>
+ <a href="#waterSection"><span>💧</span>Melegvíz</a>
+ <a href="#paperSection"><span>🧻</span>WC-papír</a>
+</nav>
 
 <script>
 const SUPABASE_URL = "https://gnwhjwbccrnyiwiunckc.supabase.co";
@@ -148,16 +348,23 @@ const roomNames = {
  upper_bath:"Felső szinti fürdőszoba és WC"
 };
 
+const usageNames = {
+ wc:"WC-használat",
+ shower:"Zuhanyzás",
+ bath:"Kádfürdő"
+};
+
 function showMessage(text){
  const el=document.getElementById("message");
  el.textContent=text;
  el.classList.remove("hidden");
+ window.scrollTo({top:0,behavior:"smooth"});
  setTimeout(()=>el.classList.add("hidden"),5000);
 }
 
 async function rpc(name,args){
  const {data,error}=await db.rpc(name,args);
- if(error) throw error;
+ if(error)throw error;
  return data;
 }
 
@@ -165,7 +372,8 @@ async function login(){
  const pw=document.getElementById("password").value;
  try{
   const valid=await rpc("check_family_password",{p_password:pw});
-  if(!valid) throw new Error("Hibás családi jelszó.");
+  if(!valid)throw new Error("Hibás családi jelszó.");
+
   familyPassword=pw;
   sessionStorage.setItem("familyPassword",pw);
   document.getElementById("login").classList.add("hidden");
@@ -200,11 +408,12 @@ async function loadBookings(){
  try{
   bookings=await rpc("get_bookings",{p_password:familyPassword});
   bookings.sort((a,b)=>new Date(a.starts_at)-new Date(b.starts_at));
+
   const box=document.getElementById("bookings");
   box.innerHTML="";
 
   if(!bookings.length){
-   box.textContent="Még nincs foglalás.";
+   box.innerHTML='<div class="empty">Még nincs rögzített foglalás.</div>';
    return;
   }
 
@@ -212,29 +421,33 @@ async function loadBookings(){
    const div=document.createElement("div");
    div.className="booking";
 
-   const date=new Date(b.starts_at).toLocaleString("hu-HU");
-   const end=new Date(b.ends_at).toLocaleTimeString("hu-HU",{hour:"2-digit",minute:"2-digit"});
+   const top=document.createElement("div");
+   top.className="booking-top";
 
-   const title=document.createElement("strong");
+   const title=document.createElement("div");
+   title.className="booking-name";
    title.textContent=(roomNames[b.room_id]||b.room_id)+" – "+b.person_name;
 
-   const info=document.createElement("div");
-   info.className="small";
+   const time=document.createElement("div");
+   time.className="booking-time";
+   time.textContent=new Date(b.starts_at).toLocaleTimeString("hu-HU",{hour:"2-digit",minute:"2-digit"});
 
-   const usageNames={
-    wc:"WC-használat",
-    shower:"Zuhanyzás",
-    bath:"Kádfürdő"
-   };
+   top.append(title,time);
 
-   info.textContent=date+" – "+end+" | "+(usageNames[b.usage_type]||b.usage_type);
+   const detail=document.createElement("div");
+   detail.className="booking-detail";
+   detail.textContent=
+    new Date(b.starts_at).toLocaleDateString("hu-HU")+
+    " · "+new Date(b.starts_at).toLocaleTimeString("hu-HU",{hour:"2-digit",minute:"2-digit"})+
+    " – "+new Date(b.ends_at).toLocaleTimeString("hu-HU",{hour:"2-digit",minute:"2-digit"})+
+    " · "+(usageNames[b.usage_type]||b.usage_type);
 
    const btn=document.createElement("button");
-   btn.className="secondary";
+   btn.className="danger";
    btn.textContent="Saját foglalás törlése";
    btn.onclick=()=>deleteBooking(b.id);
 
-   div.append(title,info,btn);
+   div.append(top,detail,btn);
    box.appendChild(div);
   });
  }catch(e){
@@ -297,7 +510,7 @@ async function createBooking(){
 }
 
 async function deleteBooking(id){
- if(!confirm("Biztosan törlöd ezt a foglalást?")) return;
+ if(!confirm("Biztosan törlöd ezt a foglalást?"))return;
 
  try{
   const token=localStorage.getItem("family_owner_token");
@@ -330,7 +543,7 @@ async function loadPaper(){
 
   ["lower_wc","upper_bath"].forEach(id=>{
    const row=document.createElement("div");
-   row.className="status";
+   row.className="paper-row";
 
    const title=document.createElement("strong");
    title.textContent=roomNames[id];
@@ -367,7 +580,7 @@ async function loadPaper(){
    };
 
    row.append(title,select,btn);
-   box.append(row);
+   box.appendChild(row);
   });
 
  }catch(e){
@@ -406,7 +619,7 @@ async function loadClogs(){
   box.innerHTML="";
 
   if(!data.length){
-   box.textContent="Nincs rögzített esemény.";
+   box.innerHTML='<div class="empty">Nincs rögzített esemény.</div>';
    return;
   }
 
@@ -418,14 +631,15 @@ async function loadClogs(){
    strong.textContent=roomNames[c.room_id]||c.room_id;
 
    const p=document.createElement("div");
-   p.className="small";
+   p.className="booking-detail";
    p.textContent=new Date(c.occurred_at).toLocaleString("hu-HU")+" – "+c.person_name;
 
    const note=document.createElement("div");
+   note.className="small";
    note.textContent=c.note||"";
 
    div.append(strong,p,note);
-   box.append(div);
+   box.appendChild(div);
   });
 
  }catch(e){
@@ -458,18 +672,16 @@ async function calculateWater(){
    }
   });
 
-  const remaining=Math.max(
-   0,
-   Math.min(
-    Number(data.capacity_liters),
-    Number(data.capacity_liters)+recovery-used
-   )
-  );
+  const capacity=Number(data.capacity_liters);
+  const remaining=Math.max(0,Math.min(capacity,capacity+recovery-used));
 
   document.getElementById("water").textContent=Math.round(remaining)+" liter";
+  document.getElementById("waterFill").style.width=
+   Math.max(0,Math.min(100,remaining/capacity*100))+"%";
 
  }catch(e){
   document.getElementById("water").textContent="Nem elérhető";
+  document.getElementById("waterFill").style.width="0%";
  }
 }
 
