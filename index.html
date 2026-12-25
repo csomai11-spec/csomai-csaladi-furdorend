@@ -410,7 +410,6 @@ button:disabled{opacity:.45;cursor:not-allowed}
 
  <div id="message" class="hidden"></div>
 
- <!-- FŐ MENÜ -->
  <div class="app-menu">
   <label for="sectionMenu">Menü – válassz funkciót</label>
   <select id="sectionMenu" onchange="showSection(this.value)">
@@ -424,7 +423,6 @@ button:disabled{opacity:.45;cursor:not-allowed}
   </select>
  </div>
 
- <!-- NAPI NAPTÁR -->
  <section class="card app-section active" id="calendarSection">
   <div class="section-title">
    <div class="section-icon">📅</div>
@@ -466,7 +464,6 @@ button:disabled{opacity:.45;cursor:not-allowed}
   <button class="secondary" onclick="loadBookings()">↻ Naptár frissítése</button>
  </section>
 
- <!-- ÚJ FOGLALÁS -->
  <section class="card app-section" id="newbooking">
   <div class="section-title">
    <div class="section-icon">➕</div>
@@ -504,7 +501,6 @@ button:disabled{opacity:.45;cursor:not-allowed}
   </p>
  </section>
 
- <!-- MELEGVÍZ -->
  <section class="card app-section" id="waterSection">
   <div class="section-title">
    <div class="section-icon">💧</div>
@@ -526,7 +522,6 @@ button:disabled{opacity:.45;cursor:not-allowed}
   </p>
  </section>
 
- <!-- WC-PAPÍR -->
  <section class="card app-section" id="paperSection">
   <div class="section-title">
    <div class="section-icon">🧻</div>
@@ -538,7 +533,6 @@ button:disabled{opacity:.45;cursor:not-allowed}
   <div id="paper"></div>
  </section>
 
- <!-- DUGULÁSI NAPLÓ -->
  <section class="card app-section" id="clogSection">
   <div class="section-title">
    <div class="section-icon">🔧</div>
@@ -563,7 +557,6 @@ button:disabled{opacity:.45;cursor:not-allowed}
   <div id="clogs"></div>
  </section>
 
- <!-- HELYISÉGEK -->
  <section class="card app-section" id="home">
   <div class="section-title">
    <div class="section-icon">🏡</div>
@@ -600,7 +593,6 @@ button:disabled{opacity:.45;cursor:not-allowed}
   </div>
  </section>
 
- <!-- ADMINISZTRÁCIÓ -->
  <section class="card app-section" id="adminSection">
   <div class="section-title">
    <div class="section-icon">⚙️</div>
@@ -727,7 +719,7 @@ function showMessage(text){
 
  setTimeout(()=>{
   el.classList.add("hidden");
- },5000);
+ },8000);
 }
 
 /* ADATBÁZIS RPC */
@@ -1158,17 +1150,58 @@ async function loadClogs(){
  }
 }
 
-/* MELEGVÍZ-BECSLÉS */
+/* MELEGVÍZ-BECSLÉS – DIAGNOSZTIKAI HIBAKEZELÉSSEL */
 
 async function calculateWater(){
+ const waterElement=document.getElementById("water");
+ const fillElement=document.getElementById("waterFill");
+
  try{
+  waterElement.textContent="Adatok betöltése...";
+  fillElement.style.width="0%";
+
   const {data,error}=await db
    .from("boiler_settings")
    .select("*")
    .eq("id",1)
    .single();
 
-  if(error)throw error;
+  if(error){
+   throw new Error(
+    "Bojler adatbázis hiba: "+
+    error.message+
+    (error.code?" | Kód: "+error.code:"")+
+    (error.details?" | Részletek: "+error.details:"")+
+    (error.hint?" | Javaslat: "+error.hint:"")
+   );
+  }
+
+  if(!data){
+   throw new Error(
+    "Nem található bojlerbeállítás az adatbázisban (id=1)."
+   );
+  }
+
+  const capacity=Number(data.capacity_liters);
+  const heaterPower=Number(data.heater_power_kw);
+  const targetTemperature=Number(data.target_temperature);
+  const coldTemperature=Number(data.assumed_cold_water_temperature);
+  const showerLiters=Number(data.shower_liters);
+  const bathLiters=Number(data.bath_liters);
+
+  if(
+   !Number.isFinite(capacity)||capacity<=0||
+   !Number.isFinite(heaterPower)||heaterPower<=0||
+   !Number.isFinite(targetTemperature)||
+   !Number.isFinite(coldTemperature)||
+   targetTemperature<=coldTemperature||
+   !Number.isFinite(showerLiters)||
+   !Number.isFinite(bathLiters)
+  ){
+   throw new Error(
+    "A bojlerbeállítások között hiányzó vagy hibás számérték található. Ellenőrizd a boiler_settings tábla adatait."
+   );
+  }
 
   const now=new Date();
   const reset=new Date(now);
@@ -1182,45 +1215,52 @@ async function calculateWater(){
   const elapsed=(now-reset)/3600000;
 
   const recovery=elapsed*
-   data.heater_power_kw*860/
-   (data.target_temperature-data.assumed_cold_water_temperature);
+   heaterPower*860/
+   (targetTemperature-coldTemperature);
 
   let used=0;
 
   bookings.forEach(b=>{
+   const bookingStart=new Date(b.starts_at);
+
    if(
-    new Date(b.starts_at)>=reset&&
-    new Date(b.starts_at)<=now
+    bookingStart>=reset&&
+    bookingStart<=now
    ){
     if(b.usage_type==="shower"){
-     used+=Number(data.shower_liters);
+     used+=showerLiters;
     }
 
     if(b.usage_type==="bath"){
-     used+=Number(data.bath_liters);
+     used+=bathLiters;
     }
    }
   });
-
-  const capacity=Number(data.capacity_liters);
 
   const remaining=Math.max(
    0,
    Math.min(capacity,capacity+recovery-used)
   );
 
-  document.getElementById("water").textContent=
+  waterElement.textContent=
    Math.round(remaining)+" liter";
 
-  document.getElementById("waterFill").style.width=
+  fillElement.style.width=
    Math.max(
     0,
     Math.min(100,remaining/capacity*100)
    )+"%";
 
  }catch(e){
-  document.getElementById("water").textContent="Nem elérhető";
-  document.getElementById("waterFill").style.width="0%";
+  waterElement.textContent="Nem elérhető";
+  fillElement.style.width="0%";
+
+  console.error("Melegvíz-becslés hiba:",e);
+
+  showMessage(
+   "MELEGVÍZ HIBA: "+
+   (e.message||"Ismeretlen hiba történt.")
+  );
  }
 }
 
