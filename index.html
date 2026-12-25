@@ -1,18 +1,14 @@
 
 <!DOCTYPE html>
 <html lang="hu">
-<head><script>
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("/sw.js");
-  });
-}
-</script>
+<head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#172d36">
+<link rel="manifest" href="/manifest.webmanifest">
 <title>Családi fürdőrend</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f2f5f5;color:#203238;font-family:Arial,sans-serif}
@@ -36,6 +32,7 @@ button.danger{background:#a83c36}
 #message{padding:10px;border-radius:9px;margin:10px 0;background:#e6f3ef}
 </style>
 </head>
+
 <body>
 <header>
 <h1>Fürdőrend</h1>
@@ -58,22 +55,27 @@ button.danger{background:#a83c36}
 <h2>Új foglalás</h2>
 <label>Név</label>
 <input id="person" placeholder="Ki foglal?">
+
 <label>Helyiség</label>
 <select id="room">
 <option value="lower_bath">Alsó szinti fürdőszoba – zuhanyzó</option>
 <option value="lower_wc">Alsó szinti külön WC</option>
 <option value="upper_bath">Felső szinti fürdőszoba és WC</option>
 </select>
+
 <label>Használat</label>
 <select id="usage">
 <option value="shower">Zuhanyzás</option>
 <option value="bath">Kádfürdő</option>
-<option value="toilet">WC-használat</option>
+<option value="wc">WC-használat</option>
 </select>
+
 <label>Kezdés</label>
 <input id="start" type="datetime-local">
+
 <label>Befejezés</label>
 <input id="end" type="datetime-local">
+
 <button onclick="createBooking()">Foglalás rögzítése</button>
 </section>
 
@@ -104,11 +106,15 @@ button.danger{background:#a83c36}
 <option value="lower_wc">Alsó szinti külön WC</option>
 <option value="upper_bath">Felső szinti fürdőszoba és WC</option>
 </select>
+
 <label>Név</label>
 <input id="clogPerson" placeholder="Ki rögzíti?">
+
 <label>Megjegyzés</label>
 <textarea id="clogNote" placeholder="Opcionális megjegyzés"></textarea>
+
 <button onclick="addClog()">Esemény rögzítése</button>
+
 <h2 style="margin-top:22px">Dugulási előzmények</h2>
 <div id="clogs"></div>
 </section>
@@ -196,25 +202,44 @@ async function loadBookings(){
   bookings.sort((a,b)=>new Date(a.starts_at)-new Date(b.starts_at));
   const box=document.getElementById("bookings");
   box.innerHTML="";
-  if(!bookings.length){box.textContent="Még nincs foglalás.";return;}
+
+  if(!bookings.length){
+   box.textContent="Még nincs foglalás.";
+   return;
+  }
+
   bookings.forEach(b=>{
    const div=document.createElement("div");
    div.className="booking";
+
    const date=new Date(b.starts_at).toLocaleString("hu-HU");
    const end=new Date(b.ends_at).toLocaleTimeString("hu-HU",{hour:"2-digit",minute:"2-digit"});
+
    const title=document.createElement("strong");
    title.textContent=(roomNames[b.room_id]||b.room_id)+" – "+b.person_name;
+
    const info=document.createElement("div");
    info.className="small";
-   info.textContent=date+" – "+end+" | "+b.usage_type;
+
+   const usageNames={
+    wc:"WC-használat",
+    shower:"Zuhanyzás",
+    bath:"Kádfürdő"
+   };
+
+   info.textContent=date+" – "+end+" | "+(usageNames[b.usage_type]||b.usage_type);
+
    const btn=document.createElement("button");
    btn.className="secondary";
    btn.textContent="Saját foglalás törlése";
    btn.onclick=()=>deleteBooking(b.id);
+
    div.append(title,info,btn);
    box.appendChild(div);
   });
- }catch(e){showMessage("Foglalások betöltése: "+e.message);}
+ }catch(e){
+  showMessage("Foglalások betöltése: "+e.message);
+ }
 }
 
 function localDateValue(value){
@@ -228,16 +253,30 @@ async function createBooking(){
   const usage=document.getElementById("usage").value;
   const start=document.getElementById("start").value;
   const end=document.getElementById("end").value;
-  if(!name||!start||!end) throw new Error("Tölts ki minden kötelező mezőt.");
-  if(new Date(end)<=new Date(start)) throw new Error("A befejezés későbbi legyen a kezdésnél.");
-  if(room==="lower_bath"&&usage==="toilet") throw new Error("Ebben a helyiségben nincs WC.");
-  if(room==="lower_wc"&&usage!=="toilet") throw new Error("Az alsó külön WC-ben csak WC-használat foglalható.");
-  if(room==="lower_wc"&&usage==="bath") throw new Error("Ebben a helyiségben nincs kád.");
+
+  if(!name||!start||!end){
+   throw new Error("Tölts ki minden kötelező mezőt.");
+  }
+
+  if(new Date(end)<=new Date(start)){
+   throw new Error("A befejezés későbbi legyen a kezdésnél.");
+  }
+
+  if(room==="lower_bath"&&usage==="wc"){
+   throw new Error("Ebben a helyiségben nincs WC.");
+  }
+
+  if(room==="lower_wc"&&usage!=="wc"){
+   throw new Error("Az alsó külön WC-ben csak WC-használat foglalható.");
+  }
+
   let token=localStorage.getItem("family_owner_token");
+
   if(!token){
    token=crypto.randomUUID()+crypto.randomUUID();
    localStorage.setItem("family_owner_token",token);
   }
+
   await rpc("create_booking",{
    p_password:familyPassword,
    p_room_id:room,
@@ -247,58 +286,93 @@ async function createBooking(){
    p_usage_type:usage,
    p_owner_token:token
   });
+
   showMessage("Foglalás sikeresen rögzítve.");
   await loadBookings();
   await calculateWater();
- }catch(e){showMessage("Nem sikerült: "+e.message);}
+
+ }catch(e){
+  showMessage("Nem sikerült: "+e.message);
+ }
 }
 
 async function deleteBooking(id){
  if(!confirm("Biztosan törlöd ezt a foglalást?")) return;
+
  try{
   const token=localStorage.getItem("family_owner_token");
+
   const result=await rpc("delete_own_booking",{
    p_password:familyPassword,
    p_booking_id:id,
    p_owner_token:token
   });
-  if(!result) throw new Error("Csak a saját foglalásodat törölheted.");
+
+  if(!result){
+   throw new Error("Csak a saját foglalásodat törölheted.");
+  }
+
   showMessage("Foglalás törölve.");
   await loadBookings();
   await calculateWater();
- }catch(e){showMessage(e.message);}
+
+ }catch(e){
+  showMessage(e.message);
+ }
 }
 
 async function loadPaper(){
  try{
   paperStatus=await rpc("get_room_status",{p_password:familyPassword});
+
   const box=document.getElementById("paper");
   box.innerHTML="";
+
   ["lower_wc","upper_bath"].forEach(id=>{
    const row=document.createElement("div");
    row.className="status";
+
    const title=document.createElement("strong");
    title.textContent=roomNames[id];
+
    const select=document.createElement("select");
+
    ["Van elegendő","Fogyóban van","Elfogyott"].forEach(v=>{
-    const o=document.createElement("option");o.value=v;o.textContent=v;select.appendChild(o);
+    const o=document.createElement("option");
+    o.value=v;
+    o.textContent=v;
+    select.appendChild(o);
    });
+
    const current=paperStatus.find(x=>x.room_id===id);
    if(current)select.value=current.toilet_paper;
+
    const btn=document.createElement("button");
    btn.textContent="Állapot mentése";
+
    btn.onclick=async()=>{
     try{
      await rpc("set_room_toilet_paper",{
-      p_password:familyPassword,p_room_id:id,p_status:select.value
+      p_password:familyPassword,
+      p_room_id:id,
+      p_status:select.value
      });
+
      showMessage("WC-papír állapot frissítve.");
      await loadPaper();
-    }catch(e){showMessage(e.message);}
+
+    }catch(e){
+     showMessage(e.message);
+    }
    };
-   row.append(title,select,btn);box.append(row);
+
+   row.append(title,select,btn);
+   box.append(row);
   });
- }catch(e){showMessage("WC-papír adatok: "+e.message);}
+
+ }catch(e){
+  showMessage("WC-papír adatok: "+e.message);
+ }
 }
 
 async function addClog(){
@@ -306,17 +380,23 @@ async function addClog(){
   const id=document.getElementById("clogRoom").value;
   const person=document.getElementById("clogPerson").value.trim();
   const note=document.getElementById("clogNote").value.trim();
+
   if(!person)throw new Error("Add meg a neved.");
+
   await rpc("add_clog_event",{
    p_password:familyPassword,
    p_room_id:id,
    p_person_name:person,
    p_note:note||null
   });
+
   document.getElementById("clogNote").value="";
   showMessage("Dugulási esemény rögzítve.");
   await loadClogs();
- }catch(e){showMessage(e.message);}
+
+ }catch(e){
+  showMessage(e.message);
+ }
 }
 
 async function loadClogs(){
@@ -324,83 +404,142 @@ async function loadClogs(){
   const data=await rpc("get_clog_events",{p_password:familyPassword});
   const box=document.getElementById("clogs");
   box.innerHTML="";
-  if(!data.length){box.textContent="Nincs rögzített esemény.";return;}
+
+  if(!data.length){
+   box.textContent="Nincs rögzített esemény.";
+   return;
+  }
+
   data.forEach(c=>{
-   const div=document.createElement("div");div.className="booking";
+   const div=document.createElement("div");
+   div.className="booking";
+
    const strong=document.createElement("strong");
    strong.textContent=roomNames[c.room_id]||c.room_id;
-   const p=document.createElement("div");p.className="small";
+
+   const p=document.createElement("div");
+   p.className="small";
    p.textContent=new Date(c.occurred_at).toLocaleString("hu-HU")+" – "+c.person_name;
-   const note=document.createElement("div");note.textContent=c.note||"";
-   div.append(strong,p,note);box.append(div);
+
+   const note=document.createElement("div");
+   note.textContent=c.note||"";
+
+   div.append(strong,p,note);
+   box.append(div);
   });
- }catch(e){showMessage("Dugulási napló: "+e.message);}
+
+ }catch(e){
+  showMessage("Dugulási napló: "+e.message);
+ }
 }
 
 async function calculateWater(){
  try{
   const {data,error}=await db.from("boiler_settings").select("*").eq("id",1).single();
   if(error)throw error;
+
   const now=new Date();
   const reset=new Date(now);
   reset.setHours(7,0,0,0);
+
   if(now<reset)reset.setDate(reset.getDate()-1);
+
   const elapsed=(now-reset)/3600000;
-  const recovery=elapsed*data.heater_power_kw*860/(data.target_temperature-data.assumed_cold_water_temperature);
+
+  const recovery=elapsed*data.heater_power_kw*860/
+   (data.target_temperature-data.assumed_cold_water_temperature);
+
   let used=0;
+
   bookings.forEach(b=>{
    if(new Date(b.starts_at)>=reset&&new Date(b.starts_at)<=now){
     if(b.usage_type==="shower")used+=Number(data.shower_liters);
     if(b.usage_type==="bath")used+=Number(data.bath_liters);
    }
   });
-  const remaining=Math.max(0,Math.min(Number(data.capacity_liters),Number(data.capacity_liters)+recovery-used));
+
+  const remaining=Math.max(
+   0,
+   Math.min(
+    Number(data.capacity_liters),
+    Number(data.capacity_liters)+recovery-used
+   )
+  );
+
   document.getElementById("water").textContent=Math.round(remaining)+" liter";
- }catch(e){document.getElementById("water").textContent="Nem elérhető";}
+
+ }catch(e){
+  document.getElementById("water").textContent="Nem elérhető";
+ }
 }
 
 async function adminLogin(){
  try{
   const pw=document.getElementById("adminPassword").value;
   const valid=await rpc("check_admin_password",{p_password:pw});
+
   if(!valid)throw new Error("Hibás admin jelszó.");
+
   adminPassword=pw;
   sessionStorage.setItem("adminPassword",pw);
+
   document.getElementById("adminStatus").textContent="Adminisztrátori belépés sikeres.";
   showMessage("Admin belépés sikeres.");
- }catch(e){document.getElementById("adminStatus").textContent=e.message;}
+
+ }catch(e){
+  document.getElementById("adminStatus").textContent=e.message;
+ }
 }
 
 document.getElementById("room").addEventListener("change",()=>{
  const room=document.getElementById("room").value;
  const usage=document.getElementById("usage");
- if(room==="lower_wc"){usage.value="toilet";}
- if(room==="lower_bath"&&usage.value==="toilet"){usage.value="shower";}
+
+ if(room==="lower_wc"){
+  usage.value="wc";
+ }
+
+ if(room==="lower_bath"&&usage.value==="wc"){
+  usage.value="shower";
+ }
 });
+
 document.getElementById("usage").addEventListener("change",()=>{
  const room=document.getElementById("room").value;
  const usage=document.getElementById("usage").value;
- if(room==="lower_wc"&&usage!=="toilet")document.getElementById("room").value="upper_bath";
- if(room==="lower_bath"&&usage==="toilet")document.getElementById("room").value="upper_bath";
+
+ if(room==="lower_wc"&&usage!=="wc"){
+  document.getElementById("room").value="upper_bath";
+ }
+
+ if(room==="lower_bath"&&usage==="wc"){
+  document.getElementById("room").value="upper_bath";
+ }
 });
 
 const saved=sessionStorage.getItem("familyPassword");
+
 if(saved){
  familyPassword=saved;
+
  rpc("check_family_password",{p_password:saved}).then(valid=>{
   if(valid){
    document.getElementById("login").classList.add("hidden");
    document.getElementById("app").classList.remove("hidden");
    refreshAll();
-  }else sessionStorage.removeItem("familyPassword");
- }).catch(()=>sessionStorage.removeItem("familyPassword"));
+  }else{
+   sessionStorage.removeItem("familyPassword");
+  }
+ }).catch(()=>{
+  sessionStorage.removeItem("familyPassword");
+ });
+}
+
+if("serviceWorker" in navigator){
+ window.addEventListener("load",()=>{
+  navigator.serviceWorker.register("/sw.js");
+ });
 }
 </script>
-</body><script>
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("/sw.js");
-  });
-}
-</script>
+</body>
 </html>
