@@ -328,6 +328,15 @@ button:disabled{opacity:.45;cursor:not-allowed}
  gap:10px;
 }
 .paper-card-top strong{font-size:14px}
+.paper-status-label{
+ display:block;
+ font-size:13px;
+ font-weight:750;
+ margin-top:7px;
+}
+.paper-card.green .paper-status-label{color:#26714f}
+.paper-card.yellow .paper-status-label{color:#a57516}
+.paper-card.red .paper-status-label{color:#b43e3e}
 .paper-indicator{
  width:13px;
  height:13px;
@@ -1013,6 +1022,9 @@ async function loadPaper(){
 
    top.append(title,indicator);
 
+   const statusLabel=document.createElement("span");
+   statusLabel.className="paper-status-label";
+
    const select=document.createElement("select");
 
    paperOptions.forEach(item=>{
@@ -1025,15 +1037,32 @@ async function loadPaper(){
    const current=paperStatus.find(x=>x.room_id===id);
 
    if(current){
-    select.value=current.toilet_paper;
+    const savedValue=current.toilet_paper;
+
+    const normalizedValue={
+     "Van elegendő":"enough",
+     "Fogyóban van":"low",
+     "Elfogyott":"empty"
+    }[savedValue]||savedValue;
+
+    if(paperOptions.some(item=>item.value===normalizedValue)){
+     select.value=normalizedValue;
+    }
    }
 
    function updateColor(){
     const value=select.value;
 
+    const selectedOption=paperOptions.find(
+     item=>item.value===value
+    );
+
     row.className="paper-card "+
      (value==="enough"?"green":
       value==="low"?"yellow":"red");
+
+    statusLabel.textContent=
+     selectedOption?selectedOption.label:"Nincs adat";
    }
 
    select.addEventListener("change",updateColor);
@@ -1062,7 +1091,7 @@ async function loadPaper(){
     }
    };
 
-   row.append(top,select,btn);
+   row.append(top,statusLabel,select,btn);
    box.appendChild(row);
   });
 
